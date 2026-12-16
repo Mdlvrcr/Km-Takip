@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KM Takip">
+  <title>KM, Maliyet & Gelir Takip</title>
+  <link id="apple-icon" rel="apple-touch-icon" href="">
+  <link id="dynamic-manifest" rel="manifest" href="">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #059669;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 50px; }
+    
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 15px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .offline-badge { font-size: 0.7rem; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 99px; font-weight: 600; }
+    
+    .container { max-width: 900px; margin: 14px auto; padding: 0 12px; display: grid; gap: 14px; }
+    
+    .tabs { display: flex; background: var(--card); border-radius: 12px; padding: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 10px 6px; border: none; background: transparent; border-radius: 8px;
+      font-weight: 600; font-size: 0.85rem; color: var(--muted); cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    .card { background: var(--card); border-radius: 14px; padding: 15px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .form-group { flex: 1; min-width: 130px; }
+    label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.92rem; background: #f8fafc; color: var(--text); outline: none; transition: 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--primary); background: #fff; }
+
+    .btn {
+      padding: 9px 13px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.82rem;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-dark { background: #0f172a; color: white; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 7px 10px; font-size: 0.78rem; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 650px) {
+      .summary-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 11px; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .stat-value { font-size: 1.08rem; font-weight: 800; margin-top: 4px; }
+    .text-blue { color: var(--primary); }
+    .text-red { color: var(--danger); }
+    .text-green { color: var(--success); }
+
+    .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 9px; max-height: 520px; overflow-y: auto; }
+    .day-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex;
+      justify-content: space-between; align-items: center; cursor: pointer; background: #fff; transition: 0.15s;
+    }
+    .day-item:active { background: #eff6ff; border-color: var(--primary); }
+    .day-item.filled { border-left: 4px solid var(--primary); background: #f8fafc; }
+    .day-num { font-weight: 700; font-size: 0.9rem; }
+    .day-time { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+    .day-km { font-weight: 800; font-size: 0.92rem; color: var(--primary); text-align: right; }
+    .day-cost { font-size: 0.76rem; color: var(--danger); font-weight: 600; text-align: right; margin-top: 2px; }
+
+    .user-list { display: grid; gap: 10px; margin-top: 14px; }
+    .user-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 12px;
+      border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;
+    }
+    .backup-alert {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      padding: 12px; border-radius: 10px; font-size: 0.82rem; line-height: 1.4;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>🚗 KM & Gelir Takip</h1>
+      <span id="statusBadge" class="offline-badge">Çevrimdışı Hazır</span>
+    </div>
+    <button class="btn btn-dark" onclick="exportAllUsersCSV()">📊 Toplu CSV</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabTrackingBtn" onclick="switchTab('tracking')">📅 Aylık Takip</button>
+      <button class="tab-btn" id="tabUsersBtn" onclick="switchTab('users')">👥 Kullanıcılar</button>
+      <button class="tab-btn" id="tabBackupBtn" onclick="switchTab('backup')">🛡️ Yedekleme</button>
+    </div>
+
+    <div id="trackingView">
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Aktif Kullanıcı</label>
+            <select id="userSelect" onchange="onUserChange()"></select>
+          </div>
+          <div class="form-group">
+            <label>Dönem (Ay / Yıl)</label>
+            <input type="month" id="monthPicker" onchange="renderDashboard()">
+          </div>
+        </div>
+      </div>
+
+      <div id="noUserWarning" class="card hidden" style="text-align: center; color: var(--muted); padding: 26px;">
+        Henüz kayıtlı kullanıcı bulunmuyor. Lütfen <b>Kullanıcılar</b> sekmesinden yeni bir kullanıcı ekleyin.
+      </div>
+
+      <div id="dashboardContent" class="hidden" style="display: grid; gap: 12px;">
+        <div class="card">
+          <div class="card-title">Birim Fiyat & Gelir Tanımları</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>KM Yakıt Maliyeti (₺)</label>
+              <input type="number" step="0.01" id="fuelRateInput" placeholder="Örn: 4.50" oninput="updateRates()">
+            </div>
+            <div class="form-group">
+              <label>Günlük Sabit Gelir (₺)</label>
+              <input type="number" step="1" id="dailyIncomeInput" placeholder="Örn: 1500" oninput="updateRates()">
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="stat-label">Toplam KM</div>
+            <div class="stat-value" id="statTotalKm">0 km</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Gelinen Gün</div>
+            <div class="stat-value text-blue" id="statActiveDays">0 Gün</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Yakıt Maliyeti</div>
+            <div class="stat-value text-red" id="statFuelCost">0.00 ₺</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Toplam Gelir</div>
+            <div class="stat-value text-green" id="statTotalIncome">0.00 ₺</div>
+          </div>
+          <div class="stat-box" style="grid-column: span 2;">
+            <div class="stat-label">Net Kazanç (Gelir - Yakıt)</div>
+            <div class="stat-value text-blue" id="statNetProfit">0.00 ₺</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Günlük Kilometre Çizelgesi</span>
+            <button class="btn btn-success" onclick="exportSingleUserCSV()">📥 Kişi CSV</button>
+          </div>
+          <div class="days-grid" id="daysGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="usersView" class="hidden">
+      <div class="card">
+        <div class="card-title">Yeni Kullanıcı / Sürücü Oluştur</div>
+        <div class="form-row">
+          <div class="form-group" style="flex: 2;">
+            <input type="text" id="newUserName" placeholder="Ad Soyad veya Plaka...">
+          </div>
+          <button class="btn btn-primary" onclick="addUser()">+ Ekle</button>
+        </div>
+        <div class="user-list" id="userListContainer"></div>
+      </div>
+    </div>
+
+    <div id="backupView" class="hidden">
+      <div class="card" style="display: grid; gap: 14px;">
+        <div class="card-title">Veri Yedekleme & Geri Yükleme</div>
+        <div class="backup-alert">
+          <b>Bilgi:</b> Tüm verileriniz kendi telefonunuzun hafızasında saklanır ve dışarıya gönderilmez. Telefon değiştirme ihtimaline karşı düzenli olarak yedek dosyanızı indirebilirsiniz.
+        </div>
+        <div class="form-row">
+          <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="downloadBackupJSON()">💾 Yedek Dosyasını İndir (JSON)</button>
+        </div>
+        <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <label>Daha Önce Alınan Yedeği Geri Yükle:</label>
+          <input type="file" id="restoreFileInput" accept=".json" onchange="restoreBackupJSON(event)" style="margin-top: 6px;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PWA İkon ve Manifest Kurulumu
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#1e3a8a"/>
+        <circle cx="256" cy="256" r="170" fill="none" stroke="#60a5fa" stroke-width="24" stroke-dasharray="780 300" transform="rotate(140 256 256)"/>
+        <path d="M256 256 L345 165" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+        <circle cx="256" cy="256" r="28" fill="#ffffff"/>
+        <text x="256" y="405" font-family="sans-serif" font-size="68" font-weight="bold" fill="#ffffff" text-anchor="middle">KM</text>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+      document.getElementById('apple-icon').href = iconUrl;
+
+      const manifest = {
+        name: "KM & Maliyet Takip",
+        short_name: "KM Takip",
+        start_url: "./index.html",
+        scope: "./",
+        display: "standalone",
+        background_color: "#f1f5f9",
+        theme_color: "#1e3a8a",
+        icons: [
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      document.getElementById('dynamic-manifest').href = URL.createObjectURL(manifestBlob);
+    })();
+
+    // Service Worker (Çevrimdışı Çalışma) Kaydı
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => {
+            document.getElementById('statusBadge').textContent = '✓ Çevrimdışı Aktif';
+          })
+          .catch(() => {
+            document.getElementById('statusBadge').textContent = 'Yerel Mod';
+          });
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function sanitizeCSVCell(val) {
+      let s = String(val ?? '');
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return s.replace(/;/g, ',').replace(/[\r\n]+/g, ' ');
+    }
+
+    let state = JSON.parse(localStorage.getItem('km_tracker_v1')) || {
+      users: [],
+      selectedUserId: null
+    };
+
+    const today = new Date();
+    const defaultMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('monthPicker').value = defaultMonth;
+
+    function saveState() {
+      try {
+        localStorage.setItem('km_tracker_v1', JSON.stringify(state));
+      } catch (e) {
+        console.warn('Depolama uyarısı:', e);
+      }
+    }
+
+    function switchTab(tab) {
+      document.getElementById('trackingView').classList.toggle('hidden', tab !== 'tracking');
+      document.getElementById('usersView').classList.toggle('hidden', tab !== 'users');
+      document.getElementById('backupView').classList.toggle('hidden', tab !== 'backup');
+      
+      document.getElementById('tabTrackingBtn').classList.toggle('active', tab === 'tracking');
+      document.getElementById('tabUsersBtn').classList.toggle('active', tab === 'users');
+      document.getElementById('tabBackupBtn').classList.toggle('active', tab === 'backup');
+      
+      if (tab === 'users') renderUsersList();
+      if (tab === 'tracking') renderDashboard();
+    }
+
+    function addUser() {
+      const input = document.getElementById('newUserName');
+      const name = input.value.trim();
+      if (!name) return alert('Lütfen bir kullanıcı adı girin.');
+
+      const newUser = {
+        id: 'u_' + Date.now(),
+        name: name,
+        fuelRate: 0,
+        dailyIncome: 0,
+        records: {}
+      };
+
+      state.users.push(newUser);
+      state.selectedUserId = newUser.id;
+      input.value = '';
+      saveState();
+      renderUserSelect();
+      renderUsersList();
+      renderDashboard();
+    }
+
+    function deleteUser(id) {
+      if (!confirm('Bu kullanıcıyı ve tüm geçmiş verilerini silmek istediğinize emin misiniz?')) return;
+      state.users = state.users.filter(u => u.id !== id);
+      if (state.selectedUserId === id) {
+        state.selectedUserId = state.users.length ? state.users[0].id : null;
+      }
+      saveState();
+      renderUserSelect();
+      renderUsersList();
+      renderDashboard();
+    }
+
+    function renderUsersList() {
+      const container = document.getElementById('userListContainer');
+      container.innerHTML = '';
+      if (state.users.length === 0) {
+        container.innerHTML = '<div style="font-size:0.85rem; color:var(--muted);">Henüz kayıtlı kullanıcı yok.</div>';
+        return;
+      }
+      state.users.forEach(user => {
+        const div = document.createElement('div');
+        div.className = 'user-row';
+        div.innerHTML = `<div><strong>${escapeHTML(user.name)}</strong><div style="font-size: 0.75rem; color: var(--muted);">Yakıt: ${user.fuelRate} ₺/km | Günlük: ${user.dailyIncome} ₺</div></div><button class="btn btn-danger" onclick="deleteUser('${user.id}')">Sil</button>`;
+        container.appendChild(div);
+      });
+    }
+
+    function renderUserSelect() {
+      const select = document.getElementById('userSelect');
+      select.innerHTML = '';
+      state.users.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.textContent = u.name;
+        if (u.id === state.selectedUserId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function onUserChange() {
+      state.selectedUserId = document.getElementById('userSelect').value;
+      saveState();
+      renderDashboard();
+    }
+
+    function getActiveUser() {
+      return state.users.find(u => u.id === state.selectedUserId);
+    }
+
+    function updateRates() {
+      const user = getActiveUser();
+      if (!user) return;
+      user.fuelRate = parseFloat(document.getElementById('fuelRateInput').value) || 0;
+      user.dailyIncome = parseFloat(document.getElementById('dailyIncomeInput').value) || 0;
+      saveState();
+      renderDashboard();
+    }
+
+    function handleDayEntry(monthKey, day) {
+      const user = getActiveUser();
+      if (!user) return;
+
+      if (!user.records[monthKey]) user.records[monthKey] = {};
+      const existing = user.records[monthKey][day];
+
+      if (existing) {
+        const ok = confirm(
+          `${existing.timestamp} tarihinde ${existing.km} km girişini yaptınız. Değiştirmek istiyor musunuz?`
+        );
+        if (!ok) return;
+      }
+
+      const valStr = prompt(
+        `${day}. Gün için yapılan KM değerini girin (Silmek için boş bırakıp Tamam'a basın):`,
+        existing ? existing.km : ''
+      );
+
+      if (valStr === null) return;
+
+      if (valStr.trim() === '') {
+        delete user.records[monthKey][day];
+      } else {
+        const km = parseFloat(valStr.replace(',', '.'));
+        if (isNaN(km) || km < 0) {
+          alert('Lütfen geçerli bir kilometre değeri girin.');
+          return;
+        }
+        const now = new Date();
+        const timestamp = now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        user.records[monthKey][day] = { km: km, timestamp: timestamp };
+      }
+
+      saveState();
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      renderUserSelect();
+      const user = getActiveUser();
+      const warning = document.getElementById('noUserWarning');
+      const content = document.getElementById('dashboardContent');
+
+      if (!user) {
+        warning.classList.remove('hidden');
+        content.classList.add('hidden');
+        return;
+      }
+
+      warning.classList.add('hidden');
+      content.classList.remove('hidden');
+
+      document.getElementById('fuelRateInput').value = user.fuelRate || '';
+      document.getElementById('dailyIncomeInput').value = user.dailyIncome || '';
+
+      const monthKey = document.getElementById('monthPicker').value || defaultMonth;
+      const [year, month] = monthKey.split('-').map(Number);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const monthRecords = user.records[monthKey] || {};
+
+      let totalKm = 0;
+      let activeDays = 0;
+
+      const grid = document.getElementById('daysGrid');
+      grid.innerHTML = '';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const rec = monthRecords[d];
+        if (rec && rec.km > 0) {
+          totalKm += rec.km;
+          activeDays++;
+        }
+
+        const dailyCost = rec ? (rec.km * user.fuelRate).toFixed(2) : '0.00';
+
+        const card = document.createElement('div');
+        card.className = 'day-item' + (rec ? ' filled' : '');
+        card.onclick = () => handleDayEntry(monthKey, d);
+        card.innerHTML = `<div><div class="day-num">${d}.${String(month).padStart(2, '0')}.${year}</div><div class="day-time">${rec ? '🕒 ' + escapeHTML(rec.timestamp) : 'Giriş yok'}</div></div><div><div class="day-km">${rec ? rec.km + ' km' : '+ KM Gir'}</div>${rec ? `<div class="day-cost">${dailyCost} ₺ yakıt</div>` : ''}</div>`;
+        grid.appendChild(card);
+      }
+
+      const totalFuel = totalKm * user.fuelRate;
+      const totalIncome = activeDays * user.dailyIncome;
+      const netProfit = totalIncome - totalFuel;
+
+      document.getElementById('statTotalKm').textContent = `${totalKm.toLocaleString('tr-TR')} km`;
+      document.getElementById('statActiveDays').textContent = `${activeDays} Gün`;
+      document.getElementById('statFuelCost').textContent = `${totalFuel.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+      document.getElementById('statTotalIncome').textContent = `${totalIncome.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+      document.getElementById('statNetProfit').textContent = `${netProfit.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function downloadBackupJSON() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadFile(`KM_Takip_Yedek_${dateStr}.json`, JSON.stringify(state, null, 2), 'application/json');
+    }
+
+    function restoreBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.users)) {
+            state = parsed;
+            saveState();
+            renderDashboard();
+            renderUsersList();
+            alert('Yedek başarıyla geri yüklendi!');
+            switchTab('tracking');
+          } else {
+            alert('Geçersiz yedek dosyası.');
+          }
+        } catch (err) {
+          alert('Dosya okunamadı.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportSingleUserCSV() {
+      const user = getActiveUser();
+      if (!user) return;
+      const monthKey = document.getElementById('monthPicker').value || defaultMonth;
+      const monthRecords = user.records[monthKey] || {};
+
+      let csv = "Kullanıcı;Dönem;Gün;Yapılan KM;KM Birim Yakıt (TL);Günlük Yakıt Maliyeti (TL);Kayıt Tarih ve Saati\n";
+      Object.keys(monthRecords).sort((a, b) => Number(a) - Number(b)).forEach(day => {
+        const r = monthRecords[day];
+        const cost = (r.km * user.fuelRate).toFixed(2).replace('.', ',');
+        const rate = user.fuelRate.toFixed(2).replace('.', ',');
+        const kmStr = r.km.toString().replace('.', ',');
+        csv += `${sanitizeCSVCell(user.name)};${monthKey};${day}. Gün;${kmStr};${rate};${cost};${sanitizeCSVCell(r.timestamp)}\n`;
+      });
+
+      downloadFile(`${sanitizeCSVCell(user.name)}_${monthKey}_Detay_Rapor.csv`, "\uFEFF" + csv, 'text/csv;charset=utf-8;');
+    }
+
+    function exportAllUsersCSV() {
+      if (state.users.length === 0) return alert('Raporlanacak kullanıcı bulunamadı.');
+      const monthKey = document.getElementById('monthPicker').value || defaultMonth;
+
+      let csv = "Kullanıcı;Dönem;Gelinen Gün;Toplam KM;Toplam Yakıt Maliyeti (TL);Günlük Sabit Gelir (TL);Toplam Sabit Gelir (TL);Net Kazanç (TL)\n";
+      state.users.forEach(user => {
+        const monthRecords = user.records[monthKey] || {};
+        let totalKm = 0;
+        let activeDays = 0;
+
+        Object.values(monthRecords).forEach(r => {
+          if (r.km > 0) {
+            totalKm += r.km;
+            activeDays++;
+          }
+        });
+
+        const totalFuelNum = totalKm * user.fuelRate;
+        const totalIncNum = activeDays * user.dailyIncome;
+        const netNum = totalIncNum - totalFuelNum;
+
+        const totalFuel = totalFuelNum.toFixed(2).replace('.', ',');
+        const dailyInc = user.dailyIncome.toFixed(2).replace('.', ',');
+        const totalInc = totalIncNum.toFixed(2).replace('.', ',');
+        const netStr = netNum.toFixed(2).replace('.', ',');
+        const kmStr = totalKm.toString().replace('.', ',');
+
+        csv += `${sanitizeCSVCell(user.name)};${monthKey};${activeDays};${kmStr};${totalFuel};${dailyInc};${totalInc};${netStr}\n`;
+      });
+
+      downloadFile(`Tum_Kullanicilar_${monthKey}_Ozet_Rapor.csv`, "\uFEFF" + csv, 'text/csv;charset=utf-8;');
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>
